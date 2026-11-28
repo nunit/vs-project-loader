@@ -1,6 +1,7 @@
 // Keep the console runner, agents and recipe on tagged releases: for pre-releases,
 // beta.N rather than dev builds.
 #tool nuget:?package=NUnit.ConsoleRunner&version=4.0.0-beta.5
+#tool dotnet:?package=NUnit.ConsoleRunner.NetCore&version=4.0.0-beta.5
 
 // Load the recipe
 #load nuget:?package=NUnit.Cake.Recipe&version=2.0.0-beta.5
@@ -12,7 +13,46 @@ static readonly ExtensionSpecifier[] AGENTS = [
     new("NUnit.Extension.Net80PluggableAgent", "nunit-extension-net80-pluggable-agent", "4.1.4") ];
 
 static readonly IPackageTestRunner[] StandardRunners = [
-    new NUnitConsoleRunner("NUnit.ConsoleRunner", "4.0.0-beta.5") { Dependencies = AGENTS } ];
+    new NUnitConsoleRunner("NUnit.ConsoleRunner", "4.0.0-beta.5") { Dependencies = AGENTS },
+    new DotNetConsoleRunner("NUnit.ConsoleRunner.NetCore", "4.0.0-beta.5") { Dependencies = AGENTS } ];
+
+// TEMPORARY: remove this class, and use NUnit4DotNetRunner directly, once a tagged
+// release of NUnit.Cake.Recipe fixes the problems below.
+//
+// Works around two problems with NUnit4DotNetRunner in NUnit.Cake.Recipe 2.0.0-beta.5:
+// - Install copies the contents of tools/.store into the install directory rather than
+//   as .store, so the nunit.exe shim can't find the console. It also copies every other
+//   tool in the store.
+// - The V4 engine finds extensions in parent directories only for NUnit.Extension.*
+//   (NuGet) packages, and reads .addins files only from directories it is given. The
+//   choco.engine.addins file the recipe writes is never read, so Chocolatey packages
+//   aren't found. We write our own and pass its directory with --extensionDirectory.
+public class DotNetConsoleRunner : NUnit4DotNetRunner, IPackageTestRunner
+{
+    public DotNetConsoleRunner(string packageId, string version) : base(packageId, version) { }
+
+    public override void Install(DirectoryPath installDirectory)
+    {
+        Context.Information($"Installing runner {PackageId} {Version} to directory {installDirectory}");
+        InstallDirectory = installDirectory.Combine($"{PackageId}.{Version}");
+        Context.CleanDirectory(InstallDirectory);
+
+        var storeDir = $"{BuildSettings.ToolsDirectory}.store/{PackageId.ToLowerInvariant()}";
+        if (!Context.DirectoryExists(storeDir))
+            throw new Exception($"{PackageId} isn't installed as a dotnet tool. Add a #tool dotnet:?package= directive for it.");
+
+        Context.CopyFileToDirectory(BuildSettings.ToolsDirectory + ExecutableRelativePath, InstallDirectory);
+        Context.CopyDirectory(storeDir, InstallDirectory.Combine($".store/{PackageId.ToLowerInvariant()}"));
+
+        // Entries are relative to the directory holding the .addins file
+        System.IO.File.WriteAllLines(
+            InstallDirectory.CombineWithFilePath("package-tests.engine.addins").FullPath,
+            new[] { "../nunit-extension-*/tools/", "../nunit-extension-*/tools/*/" });
+    }
+
+    public new int RunPackageTest(string arguments, bool redirectStandardOutput = false) =>
+        base.RunPackageTest($"{arguments} \"--extensionDirectory={InstallDirectory.FullPath}\"", redirectStandardOutput);
+}
 
 // Initialize BuildSettings
 BuildSettings.Initialize(
