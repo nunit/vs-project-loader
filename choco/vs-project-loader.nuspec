@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>nunit-extension-vs-project-loader</id>
+    <version>$version$</version>
+    <title>NUnit Visual Studio Project Loader</title>
+    <authors>Charlie Poole</authors>
+    <owners>Charlie Poole</owners>
+    <summary>NUnit engine extension for loading Visual Studio formatted projects.</summary>
+    <description>This extension allows NUnit to recognize and load solutions and projects in Visual Studio format. It supports files of type .sln, .csproj, .vbproj, .vjsproj, .vcproj and .fsproj.</description>
+    <projectUrl>https://nunit.org</projectUrl>
+    <projectSourceUrl>https://github.com/nunit/vs-project-loader</projectSourceUrl>
+    <docsUrl>https://github.com/nunit/vs-project-loader</docsUrl>
+    <bugTrackerUrl>https://github.com/nunit/vs-project-loader/issues</bugTrackerUrl>
+    <iconUrl>https://cdn.rawgit.com/nunit/resources/master/images/icon/nunit_256.png</iconUrl>
+    <packageSourceUrl>https://github.com/nunit/vs-project-loader</packageSourceUrl>
+    <releaseNotes>https://github.com/nunit/vs-project-loader/releases</releaseNotes>
+    <mailingListUrl>https://groups.google.com/forum/#!forum/nunit-discuss</mailingListUrl>
+    <licenseUrl>https://raw.githubusercontent.com/nunit/vs-project-loader/main/LICENSE.txt</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <language>en-US</language>
+    <tags>nunit engine extension test testing tdd</tags>
+    <copyright>Copyright (c) 2008-2026 Charlie Poole</copyright>
+  </metadata>
+  <files>
+    <file src="../LICENSE.txt" target="tools" />
+    <file src="VERIFICATION.txt" target="tools" />
+    <file src="vs-project-loader.legacy.addins" target="tools" />
+    <file src="$BIN_DIR$net462/vs-project-loader.dll" target="tools/net462" />
+    <file src="$BIN_DIR$net462/nunit.engine.api.dll" target="tools/net462" />
+    <file src="$BIN_DIR$net8.0/vs-project-loader.dll" target="tools/net8.0" />
+    <file src="$BIN_DIR$net8.0/nunit.engine.api.dll" target="tools/net8.0" />
+  </files>
+</package>

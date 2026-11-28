@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+  <metadata>
+    <id>NUnit.Extension.VSProjectLoader</id>
+    <title>NUnit Visual Studio Project Loader</title>
+    <version>$version$</version>
+    <authors>Charlie Poole</authors>
+    <owners>Charlie Poole</owners>
+    <summary>NUnit engine extension for loading Visual Studio formatted projects.</summary>
+    <description>This extension allows NUnit to recognize and load solutions and projects in Visual Studio format. It supports files of type .sln, .csproj, .vbproj, .vjsproj, .vcproj and .fsproj.</description>
+    <license type="file">LICENSE.txt</license>
+    <projectUrl>https://nunit.org</projectUrl>
+    <repository type="git" url="https://github.com/nunit/vs-project-loader"/>
+    <iconUrl>https://cdn.rawgit.com/nunit/resources/master/images/icon/nunit_256.png</iconUrl>
+    <icon>nunit_256.png</icon>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <releaseNotes>https://github.com/nunit/vs-project-loader/releases</releaseNotes>
+    <language>en-US</language>
+    <tags>nunit test testing tdd engine extension</tags>
+    <copyright>Copyright (c) 2008-2026 Charlie Poole</copyright>
+  </metadata>
+  <files>
+    <file src="../../LICENSE.txt" />
+    <file src="../../nunit_256.png" />
+    <file src="../../nuget/vs-project-loader.legacy.addins" target="tools" />
+    <file src="net462/vs-project-loader.dll" target="tools/net462" />
+    <file src="net462/nunit.engine.api.dll" target="tools/net462" />
+    <file src="net8.0/vs-project-loader.dll" target="tools/net8.0" />
+    <file src="net8.0/nunit.engine.api.dll" target="tools/net8.0" />
+  </files>
+</package>

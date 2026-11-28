@@ -137,6 +137,28 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
             }
         }
 
+        [Test]
+        public void SecondSolutionDoesNotInheritAssembliesOfFirst()
+        {
+            // The engine keeps one loader for the whole process, so a runner that loads
+            // several solutions uses the same loader instance for all of them.
+            using (new TestResource("legacy-sample.csproj", NormalizePath(@"csharp\legacy-sample.csproj")))
+            using (new TestResource("legacy-sample.vjsproj", NormalizePath(@"jsharp\legacy-sample.vjsproj")))
+            using (new TestResource("legacy-sample.vbproj", NormalizePath(@"vb\legacy-sample.vbproj")))
+            using (new TestResource("legacy-sample.vcproj", NormalizePath(@"cpp-sample\legacy-sample.vcproj")))
+            using (TestResource file = new TestResource("legacy-samples.sln"))
+            {
+                _loader.LoadFrom(file.Path);
+            }
+
+            using (new TestResource("nonsdk-package-reference.csproj", NormalizePath(@"project-with-package-reference\nonsdk-package-reference.csproj")))
+            using (TestResource file = new TestResource("solution-with-package-reference.sln"))
+            {
+                IProject project = _loader.LoadFrom(file.Path);
+                PerformStandardChecks(project, 1, 1);
+            }
+        }
+
         private void PerformStandardChecks(IProject project, int dbgCount, int relCount)
         {
             Assert.That(project.ConfigNames, Is.EqualTo(new object[] { "Debug", "Release" }));
@@ -144,12 +166,12 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
             var package = project.GetTestPackage("Debug");
             Assert.That(package.SubPackages.Count,
                 Is.EqualTo(dbgCount), $"Debug should have {dbgCount} assemblies");
-            Assert.That(package.Settings.ContainsKey("SkipNonTestAssemblies"));
+            Assert.That(package.Settings.HasSetting("SkipNonTestAssemblies"));
 
             package = project.GetTestPackage("Release");
             Assert.That(package.SubPackages.Count,
                 Is.EqualTo(relCount), $"Release should have {relCount} assemblies");
-            Assert.That(package.Settings.ContainsKey("SkipNonTestAssemblies"));
+            Assert.That(package.Settings.HasSetting("SkipNonTestAssemblies"));
         }
     }
 }

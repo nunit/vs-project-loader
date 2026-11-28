@@ -2,8 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- If adding/updating TargetFrameworks, also update build.cake -->
-    <TargetFramework>net20</TargetFramework>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <TargetFrameworks>net462;net8.0</TargetFrameworks>
     <Configurations>Debug;Release</Configurations>
     <RootNamespace>NUnit.Engine.Tests</RootNamespace>
     <AssemblyName>vs-project-loader.tests</AssemblyName>
@@ -12,9 +11,10 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="nunit.engine.api" Version="3.11.1" />
-    <PackageReference Include="NUnit" Version="3.11.0" />
-    <PackageReference Include="NUnitLite" Version="3.11.0" />
+    <PackageReference Include="NUnit.Engine.Api" />
+    <PackageReference Include="NUnit.Extensibility.Api" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnitLite" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="resources\sdk-net20-minimal-with-target-frameworks.csproj" />
@@ -78,6 +78,7 @@
   <ItemGroup>
     <EmbeddedResource Include="resources\sdk-net5.0-minimal-exe.fsproj" />
     <EmbeddedResource Include="resources\sdk-net5.0-minimal-exe.vbproj" />
+    <EmbeddedResource Include="resources\sdk-net8.0-minimal-web.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="resources\sdk-multiple-frameworks.csproj" />

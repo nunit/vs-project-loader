@@ -77,7 +77,7 @@ namespace NUnit.Engine.Services.ProjectLoaders
 
         public TestPackage GetTestPackage(string configName)
         {
-            TestPackage package = new TestPackage(ProjectPath);
+            var package = new TestPackage().AddSubPackage(ProjectPath);
 
             foreach (var name in ProjectConfigs.Keys)
             {
@@ -85,7 +85,7 @@ namespace NUnit.Engine.Services.ProjectLoaders
                 {
                     var config = ProjectConfigs[configName];
                     foreach(string assemblyPath in config.AssemblyPaths)
-                        package.AddSubPackage(new TestPackage(assemblyPath));
+                        package.AddSubPackage(assemblyPath);
                     break;
                 }
             }

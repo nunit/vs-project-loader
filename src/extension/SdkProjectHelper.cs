@@ -15,7 +15,9 @@ namespace NUnit.Engine.Services.ProjectLoaders
 {
     public static class SdkProjectHelper
     {
-        private static readonly Regex netFramework = new Regex("^net[1-9]");
+        // .NET Framework TFMs have no dot (net20, net462, net48). Those of .NET 5 and
+        // later do (net5.0, net8.0-windows), and must not match.
+        private static readonly Regex netFramework = new Regex(@"^net\d+$");
 
         public static void LoadSdkProject(this VSProject project, XmlDocument doc)
         {

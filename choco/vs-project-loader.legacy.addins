@@ -1,0 +1,4 @@
+# Inclusion of this addins file allows older versions of the console runner
+# to locate extensions in subdirectories of the tools directory.
+net462/vs-project-loader.dll
+net8.0/vs-project-loader.dll

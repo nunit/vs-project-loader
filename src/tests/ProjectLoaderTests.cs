@@ -6,6 +6,7 @@
 using System;
 using System.IO;
 using NUnit.Engine.Extensibility;
+using NUnit.Extensibility;
 using NUnit.Framework;
 
 namespace NUnit.Engine.Services.ProjectLoaders.Tests
