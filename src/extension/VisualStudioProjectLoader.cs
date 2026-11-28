@@ -151,7 +151,7 @@ namespace NUnit.Engine.Services.ProjectLoaders
             switch (docElement.Name)
             {
                 case "Project":
-                    return docElement.Attributes["Sdk"]?.Value != null
+                    return SdkProjectHelper.GetSdkName(doc) != null
                         ? ProjectFormat.Sdk
                         : ProjectFormat.NonSdk;
 

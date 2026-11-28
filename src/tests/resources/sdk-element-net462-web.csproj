@@ -1,0 +1,9 @@
+<Project>
+
+  <Sdk Name="Microsoft.NET.Sdk.Web" />
+
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+  </PropertyGroup>
+
+</Project>

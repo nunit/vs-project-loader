@@ -81,6 +81,9 @@
     <EmbeddedResource Include="resources\sdk-net8.0-minimal-web.csproj" />
     <EmbeddedResource Include="resources\sdk-no-target-framework.csproj" />
     <EmbeddedResource Include="resources\target-frameworks.props" />
+    <EmbeddedResource Include="resources\sdk-element-net8.0.csproj" />
+    <EmbeddedResource Include="resources\sdk-import-net8.0.csproj" />
+    <EmbeddedResource Include="resources\sdk-element-net462-web.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="resources\sdk-multiple-frameworks.csproj" />

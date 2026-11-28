@@ -19,7 +19,7 @@ Version 4 of the extension works with version 4 of the NUnit engine. With versio
 
 Projects may be in any of three formats:
 
-- SDK-style projects (`<Project Sdk="...">`)
+- SDK-style projects, naming the SDK in `<Project Sdk="...">`, in an `<Sdk Name="..."/>` element, or in `<Import Sdk="..."/>`
 - Non-SDK projects, as used by Visual Studio 2005 to 2017
 - Visual Studio 2002 and 2003 projects (`<VisualStudioProject>`), including Visual C++ `.vcproj` files
 
@@ -39,7 +39,6 @@ The extension reads project files as XML. It doesn't evaluate them the way MSBui
   - In a project, the platform part of a condition such as `'Debug|x64'` is ignored, so the output paths for every platform are included in that configuration.
   - In a solution, configurations that differ only by platform are merged, so `Debug|Any CPU` and `Debug|x64` both become `Debug`.
 - **Configurations come only from conditional property groups that set `OutputPath`.** The `<Configurations>` property is ignored. In an SDK project, if fewer than two configurations are found, `Debug` and `Release` are assumed.
-- **An SDK project must name its SDK in the `Sdk` attribute.** A project that uses an `<Sdk Name="..."/>` element or `<Import Sdk="..."/>` instead is read as having no configurations, and is silently left out of any solution that contains it.
 - **Some file types aren't recognized:** `.slnx` and `.slnf` solutions, and `.vcxproj` projects.
 
 The extension doesn't check that the assemblies it reports exist. When one is in a place it doesn't expect, the engine reports the file it was given as not found.

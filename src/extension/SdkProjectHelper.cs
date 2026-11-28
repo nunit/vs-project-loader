@@ -47,10 +47,23 @@ namespace NUnit.Engine.Services.ProjectLoaders
             return null;
         }
 
+        /// <summary>
+        /// Gets the name of the SDK a project uses, or null if it isn't an SDK project.
+        /// The SDK may be named in the Project element's Sdk attribute, in an Sdk element,
+        /// or in the Sdk attribute of an Import element.
+        /// </summary>
+        public static string GetSdkName(XmlDocument doc)
+        {
+            return doc.SelectSingleNode("/Project/@Sdk")?.Value ??
+                doc.SelectSingleNode("/Project/Sdk/@Name")?.Value ??
+                doc.SelectSingleNode("/Project/Import/@Sdk")?.Value;
+        }
+
         public static void LoadSdkProject(this VSProject project, XmlDocument doc)
         {
             XmlNode root = doc.SelectSingleNode("Project");
-            if (root == null || root.Attributes["Sdk"]?.Value == null)
+            string sdk = GetSdkName(doc);
+            if (root == null || sdk == null)
                 throw new InvalidOperationException("Invalid format for Sdk project");
 
             var targetFrameworksText = GetTargetFrameworks(doc) ?? GetTargetFrameworksFromDirectoryBuildProps(project.ProjectDir);
@@ -75,7 +88,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
                     // When targetting standard .Net framework, the default is still dll,
                     // however, OutputType is now honoured.
                     // Also if Sdk = 'Microsoft.NET.Sdk.Web' then OutputType default is exe
-                    string sdk = root.Attributes["Sdk"].Value;
 
                     if (sdk == "Microsoft.NET.Sdk.Web")
                     {
@@ -148,8 +160,7 @@ namespace NUnit.Engine.Services.ProjectLoaders
                                 // When targetting standard .Net framework, the default is still dll,
                                 // however, OutputType is now honoured.
                                 // Also if Sdk = 'Microsoft.NET.Sdk.Web' then OutputType default is exe
-                                string sdk = root.Attributes["Sdk"].Value;
-
+            
                                 if (sdk == "Microsoft.NET.Sdk.Web")
                                 {
                                     outputType = "exe";

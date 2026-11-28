@@ -70,6 +70,15 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
                 .RuntimeDirectory("net5.0"),
             new ProjectData("sdk-net8.0-minimal-web.csproj")
                 .RuntimeDirectory("net8.0"),
+            // The SDK may be named in an <Sdk> element or in <Import Sdk="..."> instead of
+            // the Project element's Sdk attribute.
+            new ProjectData("sdk-element-net8.0.csproj")
+                .RuntimeDirectory("net8.0"),
+            new ProjectData("sdk-import-net8.0.csproj")
+                .RuntimeDirectory("net8.0"),
+            new ProjectData("sdk-element-net462-web.csproj")
+                .WithConfig("Debug", "bin/Debug/net462/sdk-element-net462-web.exe")
+                .WithConfig("Release", "bin/Release/net462/sdk-element-net462-web.exe"),
             new ProjectData("sdk-multiple-frameworks.csproj")
                 .WithConfig("Debug", "bin/Debug/net20/sdk-multiple-frameworks.dll", "bin/Debug/net45/sdk-multiple-frameworks.dll", "bin/Debug/net5.0/sdk-multiple-frameworks.dll")
                 .WithConfig("Release", "bin/Release/net20/sdk-multiple-frameworks.dll", "bin/Release/net45/sdk-multiple-frameworks.dll", "bin/Release/net5.0/sdk-multiple-frameworks.dll")
