@@ -31,7 +31,7 @@ Unless you give one with `--config`, the extension uses the first configuration 
 
 The extension reads project files as XML. It doesn't evaluate them the way MSBuild does, so it only sees what is written in the project file itself. In particular:
 
-- **`Directory.Build.props` and other imported files are ignored.** If `TargetFramework` or `TargetFrameworks` is set only in an imported file, the project can't be loaded, and neither can a solution containing it. An `OutputPath` or `BaseOutputPath` set in an imported file is ignored, so the extension looks for the assemblies in the default location ([#67](https://github.com/nunit/vs-project-loader/issues/67)).
+- **Imported files are mostly ignored.** The one exception: if an SDK project doesn't set `TargetFramework` or `TargetFrameworks` itself, the extension takes it from the nearest `Directory.Build.props` above the project, without following any imports in that file. Everything else in imported files is ignored. For example, an `OutputPath` or `BaseOutputPath` set in `Directory.Build.props` is ignored, so the extension looks for the assemblies in the default location ([#67](https://github.com/nunit/vs-project-loader/issues/67)).
 - **The artifacts output layout (`UseArtifactsOutput`) isn't supported.** The extension looks for assemblies under `bin`.
 - **Properties are expanded only for `$(Configuration)`.** For example, an `AssemblyName` of `$(MSBuildProjectName).Tests` is not expanded.
 - **`RuntimeIdentifier` is ignored.** Output in a runtime-specific folder such as `bin\Release\net8.0\win-x64\` isn't found.

@@ -19,16 +19,45 @@ namespace NUnit.Engine.Services.ProjectLoaders
         // later do (net5.0, net8.0-windows), and must not match.
         private static readonly Regex netFramework = new Regex(@"^net\d+$");
 
+        // Gets TargetFrameworks, or failing that TargetFramework, from a project or props
+        // file. Conditions are ignored. Directory.Build.props has no namespace in current
+        // SDKs, but older ones may use the MSBuild namespace, so we match on local names.
+        private static string GetTargetFrameworks(XmlDocument doc)
+        {
+            const string GROUP = "/*[local-name()='Project']/*[local-name()='PropertyGroup']";
+            return doc.SelectSingleNode($"{GROUP}/*[local-name()='TargetFrameworks']")?.InnerText ??
+                doc.SelectSingleNode($"{GROUP}/*[local-name()='TargetFramework']")?.InnerText;
+        }
+
+        // MSBuild imports the nearest Directory.Build.props in the project's directory or
+        // any directory above it. We read only that file: imports it makes are not followed.
+        private static string GetTargetFrameworksFromDirectoryBuildProps(string projectDir)
+        {
+            for (var dir = new DirectoryInfo(projectDir); dir != null; dir = dir.Parent)
+            {
+                string propsPath = Path.Combine(dir.FullName, "Directory.Build.props");
+                if (File.Exists(propsPath))
+                {
+                    var props = new XmlDocument();
+                    props.Load(propsPath);
+                    return GetTargetFrameworks(props);
+                }
+            }
+
+            return null;
+        }
+
         public static void LoadSdkProject(this VSProject project, XmlDocument doc)
         {
             XmlNode root = doc.SelectSingleNode("Project");
             if (root == null || root.Attributes["Sdk"]?.Value == null)
                 throw new InvalidOperationException("Invalid format for Sdk project");
 
-            var targetFrameworksText =
-                doc.SelectSingleNode("Project/PropertyGroup/TargetFrameworks")?.InnerText ??
-                doc.SelectSingleNode("Project/PropertyGroup/TargetFramework")?.InnerText;
-            string[] targetFrameworks = targetFrameworksText?.Split(new[] { ';' });
+            var targetFrameworksText = GetTargetFrameworks(doc) ?? GetTargetFrameworksFromDirectoryBuildProps(project.ProjectDir);
+            if (targetFrameworksText == null)
+                throw new ArgumentException(
+                    $"No TargetFramework or TargetFrameworks found in {Path.GetFileName(project.ProjectPath)} or in a Directory.Build.props file above it");
+            string[] targetFrameworks = targetFrameworksText.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
             XmlNode assemblyNameNode = doc.SelectSingleNode("Project/PropertyGroup/AssemblyName");
             string commonOutputPath = null;
