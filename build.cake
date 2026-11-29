@@ -23,10 +23,12 @@ static readonly IPackageTestRunner[] StandardRunners = [
 // - Install copies the contents of tools/.store into the install directory rather than
 //   as .store, so the nunit.exe shim can't find the console. It also copies every other
 //   tool in the store.
-// - The V4 engine finds extensions in parent directories only for NUnit.Extension.*
-//   (NuGet) packages, and reads .addins files only from directories it is given. The
-//   choco.engine.addins file the recipe writes is never read, so Chocolatey packages
-//   aren't found. We write our own and pass its directory with --extensionDirectory.
+// - For Chocolatey package tests, the recipe writes VERIFICATION.txt beside the runner's
+//   executable, which for a dotnet tool is the nunit.exe shim. The engine looks for it
+//   beside nunit.engine.dll, deep in the tool store, to decide whether to search for
+//   nunit-extension-* (Chocolatey) rather than NUnit.Extension.* (NuGet) packages. So
+//   Chocolatey extensions aren't found. Before each test we copy the file to where the
+//   engine looks, or remove it there, to match what the recipe wrote.
 public class DotNetConsoleRunner : NUnit4DotNetRunner, IPackageTestRunner
 {
     public DotNetConsoleRunner(string packageId, string version) : base(packageId, version) { }
@@ -43,15 +45,22 @@ public class DotNetConsoleRunner : NUnit4DotNetRunner, IPackageTestRunner
 
         Context.CopyFileToDirectory(BuildSettings.ToolsDirectory + ExecutableRelativePath, InstallDirectory);
         Context.CopyDirectory(storeDir, InstallDirectory.Combine($".store/{PackageId.ToLowerInvariant()}"));
-
-        // Entries are relative to the directory holding the .addins file
-        System.IO.File.WriteAllLines(
-            InstallDirectory.CombineWithFilePath("package-tests.engine.addins").FullPath,
-            new[] { "../nunit-extension-*/tools/", "../nunit-extension-*/tools/*/" });
     }
 
-    public new int RunPackageTest(string arguments, bool redirectStandardOutput = false) =>
-        base.RunPackageTest($"{arguments} \"--extensionDirectory={InstallDirectory.FullPath}\"", redirectStandardOutput);
+    public new int RunPackageTest(string arguments, bool redirectStandardOutput = false)
+    {
+        var verification = InstallDirectory.CombineWithFilePath("VERIFICATION.txt");
+        foreach (var engineDir in Context.GetDirectories($"{InstallDirectory}/.store/**/tools/*/any"))
+        {
+            var target = engineDir.CombineWithFilePath("VERIFICATION.txt");
+            if (Context.FileExists(verification))
+                Context.CopyFile(verification, target);
+            else if (Context.FileExists(target))
+                Context.DeleteFile(target);
+        }
+
+        return base.RunPackageTest(arguments, redirectStandardOutput);
+    }
 }
 
 // Initialize BuildSettings
