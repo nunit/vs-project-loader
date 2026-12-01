@@ -23,11 +23,6 @@
     <EmbeddedResource Include="resources\sdk-net20-with-assembly-name.csproj" />
     <EmbeddedResource Include="resources\nonsdk-sample.fsproj" />
     <EmbeddedResource Include="resources\nonsdk-sample.vjsproj" />
-    <EmbeddedResource Include="resources\legacy-library-with-macros.vcproj" />
-    <EmbeddedResource Include="resources\legacy-makefile-project.vcproj" />
-    <EmbeddedResource Include="resources\legacy-sample.vcproj" />
-    <EmbeddedResource Include="resources\legacy-unmanaged.vcproj" />
-    <EmbeddedResource Include="resources\legacy-sample.vjsproj" />
     <EmbeddedResource Include="resources\sdk-net20-minimal.csproj" />
     <EmbeddedResource Include="resources\solution-multiple-frameworks.sln" />
     <EmbeddedResource Include="resources\solution-with-multiple-platforms.sln" />
@@ -44,10 +39,6 @@
     <EmbeddedResource Include="resources\nonsdk-sample.csproj" />
     <EmbeddedResource Include="resources\nonsdk-sample-noplatform.csproj" />
     <EmbeddedResource Include="resources\nonsdk-xna-project.csproj" />
-    <EmbeddedResource Include="resources\legacy-hebrew-file-problem.csproj" />
-    <EmbeddedResource Include="resources\legacy-sample.csproj" />
-    <EmbeddedResource Include="resources\legacy-samples.sln" />
-    <EmbeddedResource Include="resources\legacy-sample.vbproj" />
     <EmbeddedResource Include="resources\nonsdk-multiple-platforms.csproj" />
   </ItemGroup>
   <ItemGroup>

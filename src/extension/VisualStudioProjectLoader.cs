@@ -20,13 +20,11 @@ namespace NUnit.Engine.Services.ProjectLoaders
     [ExtensionProperty("FileExtension", ".sln")]
     [ExtensionProperty("FileExtension", ".csproj")]
     [ExtensionProperty("FileExtension", ".vbproj")]
-    [ExtensionProperty("FileExtension", ".vjsproj")]
-    [ExtensionProperty("FileExtension", ".vcproj")]
     [ExtensionProperty("FileExtension", ".fsproj")]
     public class VisualStudioProjectLoader : IProjectLoader
     {
         private const string SOLUTION_EXTENSION = ".sln";
-        private static readonly string[] PROJECT_EXTENSIONS = { ".csproj", ".vbproj", ".vjsproj", ".vcproj", ".fsproj" };
+        private static readonly string[] PROJECT_EXTENSIONS = { ".csproj", ".vbproj", ".fsproj" };
 
         #region IProjectLoader Members
 
@@ -102,13 +100,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
                 case ProjectFormat.NonSdk:
                     project.LoadNonSdkProject(doc);
                     break;
-
-                case ProjectFormat.Legacy:
-                    if (ext == ".vcproj")
-                        project.LoadLegacyCppProject(doc);
-                    else
-                        project.LoadLegacyProject(doc);
-                    break;
             }
 
             return project;
@@ -141,7 +132,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
             Unknown,
             Sdk,
             NonSdk,
-            Legacy
         }
 
         private ProjectFormat GetProjectFormat(XmlDocument doc)
@@ -154,9 +144,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
                     return SdkProjectHelper.GetSdkName(doc) != null
                         ? ProjectFormat.Sdk
                         : ProjectFormat.NonSdk;
-
-                case "VisualStudioProject":
-                    return ProjectFormat.Legacy;
 
                 default:
                     return ProjectFormat.Unknown;
@@ -172,12 +159,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
                 case ".fsproj":
                 case ".vbproj":
                     return true; // All formats are supported
-
-                case ".vjsproj":
-                    return projFormat != ProjectFormat.Sdk;
-
-                case ".vcproj":
-                    return projFormat == ProjectFormat.Legacy;
 
                 default:
                     return false;

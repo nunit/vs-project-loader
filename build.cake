@@ -1,5 +1,3 @@
-// Keep the console runner, agents and recipe on tagged releases: for pre-releases,
-// beta.N rather than dev builds.
 #tool nuget:?package=NUnit.ConsoleRunner&version=4.0.0-beta.5
 #tool dotnet:?package=NUnit.ConsoleRunner.NetCore&version=4.0.0-beta.5
 

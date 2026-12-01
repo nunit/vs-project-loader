@@ -40,8 +40,6 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
         [TestCase(".sln")]
         [TestCase(".csproj")]
         [TestCase(".vbproj")]
-        [TestCase(".vjsproj")]
-        [TestCase(".vcproj")]
         [TestCase(".fsproj")]
         public static void CheckExtensionPropertyAttributes(string ext)
         {
@@ -55,9 +53,7 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
 
         [TestCase("project.csproj", ExpectedResult = true)]
         [TestCase("project.vbproj", ExpectedResult = true)]
-        [TestCase("project.vjsproj", ExpectedResult = true)]
         [TestCase("project.fsproj", ExpectedResult = true)]
-        [TestCase("project.vcproj", ExpectedResult = true)]
         [TestCase("project.sln", ExpectedResult = true)]
         [TestCase("project.xyproj", ExpectedResult = false)]
         [TestCase("http://localhost/web.csproj", ExpectedResult = false)]

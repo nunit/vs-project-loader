@@ -14,32 +14,15 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
     public class SolutionLoadTests : ProjectLoadTests
     {
         [Test]
-        public void VS2003Solution()
-        {
-            using (new TestResource("legacy-sample.csproj", NormalizePath(@"csharp\legacy-sample.csproj")))
-            using (new TestResource("legacy-sample.vjsproj", NormalizePath(@"jsharp\legacy-sample.vjsproj")))
-            using (new TestResource("legacy-sample.vbproj", NormalizePath(@"vb\legacy-sample.vbproj")))
-            using (new TestResource("legacy-sample.vcproj", NormalizePath(@"cpp-sample\legacy-sample.vcproj")))
-            using (TestResource file = new TestResource("legacy-samples.sln"))
-            {
-                IProject project = _loader.LoadFrom(file.Path);
-
-                PerformStandardChecks(project, 4, 4);
-            }
-        }
-
-        [Test]
         public void VS2005Solution()
         {
             using (new TestResource("nonsdk-sample.csproj", NormalizePath(@"csharp\nonsdk-sample.csproj")))
-            using (new TestResource("nonsdk-sample.vjsproj", NormalizePath(@"jsharp\nonsdk-sample.vjsproj")))
             using (new TestResource("nonsdk-sample.vbproj", NormalizePath(@"vb\nonsdk-sample.vbproj")))
-            using (new TestResource("legacy-sample.vcproj", NormalizePath(@"cpp-sample\legacy-sample.vcproj")))
             using (TestResource file = new TestResource("solution-vs2005-samples.sln"))
             {
                 IProject project = _loader.LoadFrom(file.Path);
 
-                PerformStandardChecks(project, 4, 4);
+                PerformStandardChecks(project, 2, 2);
             }
         }
 
@@ -63,31 +46,6 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
                     Assert.That(subPackages[2].FullName, Is.EqualTo(
                         $"{tempDir}\\bin\\x86\\{config}\\MultiplePlatformProject.dll"));
                 }
-            }
-        }
-
-        [Test]
-        public void SolutionWithWebApplication()
-        {
-            using (new TestResource("legacy-sample.csproj", NormalizePath(@"legacy-sample\legacy-sample.csproj")))
-            using (TestResource file = new TestResource("solution-with-web-application.sln"))
-            {
-                IProject project = _loader.LoadFrom(file.Path);
-                // Web project is ignored
-                PerformStandardChecks(project, 1, 1);
-            }
-        }
-
-        [Test]
-        public void SolutionWithUnmanagedCpp()
-        {
-            using (new TestResource("legacy-sample.csproj", NormalizePath(@"legacy-sample\legacy-sample.csproj")))
-            using (new TestResource("legacy-unmanaged.vcproj", NormalizePath(@"legacy-unmanaged\legacy-unmanaged.vcproj")))
-            using (TestResource file = new TestResource("solution-with-unmanaged-cpp.sln"))
-            {
-                IProject project = _loader.LoadFrom(file.Path);
-
-                PerformStandardChecks(project, 2, 2);
             }
         }
 
@@ -134,28 +92,6 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
             {
                 IProject project = _loader.LoadFrom(file.Path);
                 PerformStandardChecks(project, 3, 3);
-            }
-        }
-
-        [Test]
-        public void SecondSolutionDoesNotInheritAssembliesOfFirst()
-        {
-            // The engine keeps one loader for the whole process, so a runner that loads
-            // several solutions uses the same loader instance for all of them.
-            using (new TestResource("legacy-sample.csproj", NormalizePath(@"csharp\legacy-sample.csproj")))
-            using (new TestResource("legacy-sample.vjsproj", NormalizePath(@"jsharp\legacy-sample.vjsproj")))
-            using (new TestResource("legacy-sample.vbproj", NormalizePath(@"vb\legacy-sample.vbproj")))
-            using (new TestResource("legacy-sample.vcproj", NormalizePath(@"cpp-sample\legacy-sample.vcproj")))
-            using (TestResource file = new TestResource("legacy-samples.sln"))
-            {
-                _loader.LoadFrom(file.Path);
-            }
-
-            using (new TestResource("nonsdk-package-reference.csproj", NormalizePath(@"project-with-package-reference\nonsdk-package-reference.csproj")))
-            using (TestResource file = new TestResource("solution-with-package-reference.sln"))
-            {
-                IProject project = _loader.LoadFrom(file.Path);
-                PerformStandardChecks(project, 1, 1);
             }
         }
 
