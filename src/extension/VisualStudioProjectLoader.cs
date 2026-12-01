@@ -9,27 +9,22 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml;
 using NUnit.Engine.Extensibility;
+using NUnit.Extensibility;
 
 namespace NUnit.Engine.Services.ProjectLoaders
 {
     /// <summary>
     /// Summary description for VSProjectLoader.
     /// </summary>
-    [Extension]
+    [Extension(HostVersion = "4.0")]
     [ExtensionProperty("FileExtension", ".sln")]
     [ExtensionProperty("FileExtension", ".csproj")]
     [ExtensionProperty("FileExtension", ".vbproj")]
-    [ExtensionProperty("FileExtension", ".vjsproj")]
-    [ExtensionProperty("FileExtension", ".vcproj")]
     [ExtensionProperty("FileExtension", ".fsproj")]
     public class VisualStudioProjectLoader : IProjectLoader
     {
         private const string SOLUTION_EXTENSION = ".sln";
-        private static readonly string[] PROJECT_EXTENSIONS = { ".csproj", ".vbproj", ".vjsproj", ".vcproj", ".fsproj" };
-
-        IDictionary<string, VSProject> _projectLookup = new Dictionary<string, VSProject>();
-        //IDictionary<string, SolutionConfig> _configs = new Dictionary<string, SolutionConfig>();
-        IDictionary<string, List<string>> _configs = new Dictionary<string, List<string>>();
+        private static readonly string[] PROJECT_EXTENSIONS = { ".csproj", ".vbproj", ".fsproj" };
 
         #region IProjectLoader Members
 
@@ -105,13 +100,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
                 case ProjectFormat.NonSdk:
                     project.LoadNonSdkProject(doc);
                     break;
-
-                case ProjectFormat.Legacy:
-                    if (ext == ".vcproj")
-                        project.LoadLegacyCppProject(doc);
-                    else
-                        project.LoadLegacyProject(doc);
-                    break;
             }
 
             return project;
@@ -144,7 +132,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
             Unknown,
             Sdk,
             NonSdk,
-            Legacy
         }
 
         private ProjectFormat GetProjectFormat(XmlDocument doc)
@@ -154,12 +141,9 @@ namespace NUnit.Engine.Services.ProjectLoaders
             switch (docElement.Name)
             {
                 case "Project":
-                    return docElement.Attributes["Sdk"]?.Value != null
+                    return SdkProjectHelper.GetSdkName(doc) != null
                         ? ProjectFormat.Sdk
                         : ProjectFormat.NonSdk;
-
-                case "VisualStudioProject":
-                    return ProjectFormat.Legacy;
 
                 default:
                     return ProjectFormat.Unknown;
@@ -176,12 +160,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
                 case ".vbproj":
                     return true; // All formats are supported
 
-                case ".vjsproj":
-                    return projFormat != ProjectFormat.Sdk;
-
-                case ".vcproj":
-                    return projFormat == ProjectFormat.Legacy;
-
                 default:
                     return false;
             }
@@ -191,27 +169,32 @@ namespace NUnit.Engine.Services.ProjectLoaders
         {
             var solution = new VSSolution(path);
 
+            // The engine uses a single loader for every file it loads, so the state
+            // gathered while reading a solution must not outlive this call.
+            var projectLookup = new Dictionary<string, VSProject>();
+            var configs = new Dictionary<string, List<string>>();
+
             string solutionDirectory = Path.GetDirectoryName(path);
             string[] lines = File.ReadAllLines(path);
 
             foreach (string line in lines)
             {
                 if (line.StartsWith("Project("))
-                    ProcessProjectLine(solutionDirectory, line);
+                    ProcessProjectLine(solutionDirectory, line, projectLookup);
                 else if (line.IndexOf(BUILD_MARKER) >= 0)
-                    ProcessBuildLine(line);
+                    ProcessBuildLine(line, projectLookup, configs);
             }
 
-            foreach (string configName in _configs.Keys)
+            foreach (string configName in configs.Keys)
             {
-                var assemblies = _configs[configName].ToArray();
+                var assemblies = configs[configName].ToArray();
                 solution.AddConfig(configName, assemblies);
             }
 
             return solution;
         }
 
-        private void ProcessProjectLine(string solutionDirectory, string line)
+        private void ProcessProjectLine(string solutionDirectory, string line, IDictionary<string, VSProject> projectLookup)
         {
             char[] DELIMS = { '=', ',' };
             char[] TRIM_CHARS = { ' ', '"' };
@@ -225,18 +208,18 @@ namespace NUnit.Engine.Services.ProjectLoaders
             {
                 var vsProject = LoadVSProject(Path.Combine(solutionDirectory, vsProjectPath));
 
-                _projectLookup[vsProjectGuid] = vsProject;
+                projectLookup[vsProjectGuid] = vsProject;
             }
         }
 
-        private void ProcessBuildLine(string line)
+        private void ProcessBuildLine(string line, IDictionary<string, VSProject> projectLookup, IDictionary<string, List<string>> configs)
         {
             line = line.Trim();
             int endBrace = line.IndexOf('}');
 
             string vsProjectGuid = line.Substring(0, endBrace + 1);
             VSProject vsProject;
-            if (_projectLookup.TryGetValue(vsProjectGuid, out vsProject))
+            if (projectLookup.TryGetValue(vsProjectGuid, out vsProject))
             {
                 line = line.Substring(endBrace + 2);
 
@@ -254,13 +237,13 @@ namespace NUnit.Engine.Services.ProjectLoaders
                         projectConfig = projectConfig.Substring(0, bar);
                 }
 
-                if (!_configs.Keys.Contains(solutionConfig))
-                    _configs[solutionConfig] = new List<string>();
+                if (!configs.Keys.Contains(solutionConfig))
+                    configs[solutionConfig] = new List<string>();
 
 
                 foreach (var subPackage in vsProject.GetTestPackage(projectConfig).SubPackages)
-                    if (!_configs[solutionConfig].Contains(subPackage.FullName))
-                        _configs[solutionConfig].Add(subPackage.FullName);
+                    if (!configs[solutionConfig].Contains(subPackage.FullName))
+                        configs[solutionConfig].Add(subPackage.FullName);
 
                 //if (VSProject.IsProjectFile(vsProjectPath))
                 //    project.Add(new VSProject(Path.Combine(solutionDirectory, vsProjectPath)));

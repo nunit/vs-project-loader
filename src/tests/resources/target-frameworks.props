@@ -1,0 +1,7 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFrameworks>net462;net8.0</TargetFrameworks>
+  </PropertyGroup>
+
+</Project>

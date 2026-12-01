@@ -8,31 +8,31 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{6217E5FA-D329-4278-9307-7FCF8F48E9F1}"
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
-		.travis.yml = .travis.yml
-		appveyor.yml = appveyor.yml
 		build.cake = build.cake
 		CHANGES.txt = CHANGES.txt
+		Directory.Packages.props = Directory.Packages.props
 		GitReleaseManager.yaml = GitReleaseManager.yaml
-		GitVersion.yml = GitVersion.yml
 		LICENSE.txt = LICENSE.txt
+		NuGet.config = NuGet.config
 		README.md = README.md
-		VERIFICATION.txt = VERIFICATION.txt
-		vs-project-loader.nuspec = vs-project-loader.nuspec
+		src\Directory.Build.props = src\Directory.Build.props
 	EndProjectSection
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "vs-project-loader.tests", "src\tests\vs-project-loader.tests.csproj", "{EA3CB73C-BD18-4274-943E-67CF1DAE8B9E}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "cake", "cake", "{414B3A08-96E4-47AF-A365-885A95965B74}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "test-lib", "src\test-lib\test-lib.csproj", "{1496C489-2BD5-4BC4-A1AA-8AD578882EE4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "nuget", "nuget", "{3B0C7A61-5E7E-4C59-9C1B-0B8B3A4E5D21}"
 	ProjectSection(SolutionItems) = preProject
-		cake\local-targets.cake = cake\local-targets.cake
-		cake\package-checks.cake = cake\package-checks.cake
-		cake\package-tests.cake = cake\package-tests.cake
-		cake\packaging.cake = cake\packaging.cake
-		cake\parameters.cake = cake\parameters.cake
-		cake\test-reports.cake = cake\test-reports.cake
-		cake\test-results.cake = cake\test-results.cake
-		cake\utilities.cake = cake\utilities.cake
-		cake\versioning.cake = cake\versioning.cake
+		nuget\vs-project-loader.legacy.addins = nuget\vs-project-loader.legacy.addins
+		nuget\vs-project-loader.nuspec = nuget\vs-project-loader.nuspec
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "choco", "choco", "{8D2F4E19-6C3A-4B7E-A0D5-2E9F1C7B4A63}"
+	ProjectSection(SolutionItems) = preProject
+		choco\VERIFICATION.txt = choco\VERIFICATION.txt
+		choco\vs-project-loader.legacy.addins = choco\vs-project-loader.legacy.addins
+		choco\vs-project-loader.nuspec = choco\vs-project-loader.nuspec
 	EndProjectSection
 EndProject
 Global
@@ -49,12 +49,13 @@ Global
 		{EA3CB73C-BD18-4274-943E-67CF1DAE8B9E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{EA3CB73C-BD18-4274-943E-67CF1DAE8B9E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{EA3CB73C-BD18-4274-943E-67CF1DAE8B9E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1496C489-2BD5-4BC4-A1AA-8AD578882EE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1496C489-2BD5-4BC4-A1AA-8AD578882EE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1496C489-2BD5-4BC4-A1AA-8AD578882EE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1496C489-2BD5-4BC4-A1AA-8AD578882EE4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
-	EndGlobalSection
-	GlobalSection(NestedProjects) = preSolution
-		{414B3A08-96E4-47AF-A365-885A95965B74} = {6217E5FA-D329-4278-9307-7FCF8F48E9F1}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {D7BE0373-D02D-4745-8436-5830D9A14ECB}

@@ -49,8 +49,6 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
                 .Named("vb-sample")
                 .WithConfig("Debug", "bin/vb-sample.dll")
                 .WithConfig("Release", "bin/vb-sample.dll"),
-            new ProjectData("nonsdk-sample.vjsproj")
-                .Named("jsharp-sample"),
             new ProjectData("nonsdk-sample-noplatform.csproj")
                 .Named("csharp-sample_VS2005_noplatform"),
             new ProjectData("nonsdk-templated-paths.csproj")
