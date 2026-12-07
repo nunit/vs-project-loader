@@ -6,11 +6,6 @@
 using System;
 using System.Xml;
 
-namespace System.Runtime.CompilerServices
-{
-    public class ExtensionAttribute : Attribute { }
-}
-
 namespace NUnit.Engine.Services.ProjectLoaders
 {
     public static class XmlExtensions

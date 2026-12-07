@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Used by the package tests, which run this project and test-lib.sln through the loader. -->
+  <PropertyGroup>
+    <TargetFrameworks>net462;net8.0</TargetFrameworks>
+    <Configurations>Debug;Release</Configurations>
+    <RootNamespace>TestLib</RootNamespace>
+    <AssemblyName>test-lib</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NUnit" />
+  </ItemGroup>
+</Project>

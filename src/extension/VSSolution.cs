@@ -6,6 +6,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
+using NUnit.Common;
 using NUnit.Engine.Extensibility;
 
 namespace NUnit.Engine.Services.ProjectLoaders
@@ -57,7 +58,7 @@ namespace NUnit.Engine.Services.ProjectLoaders
 
         public TestPackage GetTestPackage(string configName)
         {
-            var package = new TestPackage(ProjectPath);
+            var package = new TestPackage().AddSubPackage(ProjectPath);
 
             foreach (var name in _configs.Keys)
             {
@@ -66,13 +67,13 @@ namespace NUnit.Engine.Services.ProjectLoaders
                     var config = _configs[name];
                     foreach (string assembly in config.Assemblies)
                     {
-                        package.AddSubPackage(new TestPackage(assembly));
+                        package.AddSubPackage(assembly);
                     }
                     break;
                 }
             }
 
-            package.AddSetting("SkipNonTestAssemblies", true);
+            package.AddSetting(SettingDefinitions.SkipNonTestAssemblies.WithValue(true), true);
 
             return package;
         }

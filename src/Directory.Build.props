@@ -1,0 +1,8 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- NUnit 4.6 needs C# 13 to choose between its TestDelegate and Action overloads. -->
+    <LangVersion>13</LangVersion>
+  </PropertyGroup>
+
+</Project>

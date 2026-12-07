@@ -15,18 +15,62 @@ namespace NUnit.Engine.Services.ProjectLoaders
 {
     public static class SdkProjectHelper
     {
-        private static readonly Regex netFramework = new Regex("^net[1-9]");
+        // .NET Framework TFMs have no dot (net20, net462, net48). Those of .NET 5 and
+        // later do (net5.0, net8.0-windows), and must not match.
+        private static readonly Regex netFramework = new Regex(@"^net\d+$");
+
+        // Gets TargetFrameworks, or failing that TargetFramework, from a project or props
+        // file. Conditions are ignored. Directory.Build.props has no namespace in current
+        // SDKs, but older ones may use the MSBuild namespace, so we match on local names.
+        private static string GetTargetFrameworks(XmlDocument doc)
+        {
+            const string GROUP = "/*[local-name()='Project']/*[local-name()='PropertyGroup']";
+            return doc.SelectSingleNode($"{GROUP}/*[local-name()='TargetFrameworks']")?.InnerText ??
+                doc.SelectSingleNode($"{GROUP}/*[local-name()='TargetFramework']")?.InnerText;
+        }
+
+        // MSBuild imports the nearest Directory.Build.props in the project's directory or
+        // any directory above it. We read only that file: imports it makes are not followed.
+        private static string GetTargetFrameworksFromDirectoryBuildProps(string projectDir)
+        {
+            for (var dir = new DirectoryInfo(projectDir); dir != null; dir = dir.Parent)
+            {
+                string propsPath = Path.Combine(dir.FullName, "Directory.Build.props");
+                if (File.Exists(propsPath))
+                {
+                    var props = new XmlDocument();
+                    props.Load(propsPath);
+                    return GetTargetFrameworks(props);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Gets the name of the SDK a project uses, or null if it isn't an SDK project.
+        /// The SDK may be named in the Project element's Sdk attribute, in an Sdk element,
+        /// or in the Sdk attribute of an Import element.
+        /// </summary>
+        public static string GetSdkName(XmlDocument doc)
+        {
+            return doc.SelectSingleNode("/Project/@Sdk")?.Value ??
+                doc.SelectSingleNode("/Project/Sdk/@Name")?.Value ??
+                doc.SelectSingleNode("/Project/Import/@Sdk")?.Value;
+        }
 
         public static void LoadSdkProject(this VSProject project, XmlDocument doc)
         {
             XmlNode root = doc.SelectSingleNode("Project");
-            if (root == null || root.Attributes["Sdk"]?.Value == null)
+            string sdk = GetSdkName(doc);
+            if (root == null || sdk == null)
                 throw new InvalidOperationException("Invalid format for Sdk project");
 
-            var targetFrameworksText =
-                doc.SelectSingleNode("Project/PropertyGroup/TargetFrameworks")?.InnerText ??
-                doc.SelectSingleNode("Project/PropertyGroup/TargetFramework")?.InnerText;
-            string[] targetFrameworks = targetFrameworksText?.Split(new[] { ';' });
+            var targetFrameworksText = GetTargetFrameworks(doc) ?? GetTargetFrameworksFromDirectoryBuildProps(project.ProjectDir);
+            if (targetFrameworksText == null)
+                throw new ArgumentException(
+                    $"No TargetFramework or TargetFrameworks found in {Path.GetFileName(project.ProjectPath)} or in a Directory.Build.props file above it");
+            string[] targetFrameworks = targetFrameworksText.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
 
             XmlNode assemblyNameNode = doc.SelectSingleNode("Project/PropertyGroup/AssemblyName");
             string commonOutputPath = null;
@@ -44,7 +88,6 @@ namespace NUnit.Engine.Services.ProjectLoaders
                     // When targetting standard .Net framework, the default is still dll,
                     // however, OutputType is now honoured.
                     // Also if Sdk = 'Microsoft.NET.Sdk.Web' then OutputType default is exe
-                    string sdk = root.Attributes["Sdk"].Value;
 
                     if (sdk == "Microsoft.NET.Sdk.Web")
                     {
@@ -117,8 +160,7 @@ namespace NUnit.Engine.Services.ProjectLoaders
                                 // When targetting standard .Net framework, the default is still dll,
                                 // however, OutputType is now honoured.
                                 // Also if Sdk = 'Microsoft.NET.Sdk.Web' then OutputType default is exe
-                                string sdk = root.Attributes["Sdk"].Value;
-
+            
                                 if (sdk == "Microsoft.NET.Sdk.Web")
                                 {
                                     outputType = "exe";

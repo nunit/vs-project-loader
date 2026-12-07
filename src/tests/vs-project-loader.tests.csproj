@@ -2,8 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- If adding/updating TargetFrameworks, also update build.cake -->
-    <TargetFramework>net20</TargetFramework>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <TargetFrameworks>net462;net8.0</TargetFrameworks>
     <Configurations>Debug;Release</Configurations>
     <RootNamespace>NUnit.Engine.Tests</RootNamespace>
     <AssemblyName>vs-project-loader.tests</AssemblyName>
@@ -12,9 +11,10 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="nunit.engine.api" Version="3.11.1" />
-    <PackageReference Include="NUnit" Version="3.11.0" />
-    <PackageReference Include="NUnitLite" Version="3.11.0" />
+    <PackageReference Include="NUnit.Engine.Api" />
+    <PackageReference Include="NUnit.Extensibility.Api" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnitLite" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="resources\sdk-net20-minimal-with-target-frameworks.csproj" />
@@ -23,11 +23,6 @@
     <EmbeddedResource Include="resources\sdk-net20-with-assembly-name.csproj" />
     <EmbeddedResource Include="resources\nonsdk-sample.fsproj" />
     <EmbeddedResource Include="resources\nonsdk-sample.vjsproj" />
-    <EmbeddedResource Include="resources\legacy-library-with-macros.vcproj" />
-    <EmbeddedResource Include="resources\legacy-makefile-project.vcproj" />
-    <EmbeddedResource Include="resources\legacy-sample.vcproj" />
-    <EmbeddedResource Include="resources\legacy-unmanaged.vcproj" />
-    <EmbeddedResource Include="resources\legacy-sample.vjsproj" />
     <EmbeddedResource Include="resources\sdk-net20-minimal.csproj" />
     <EmbeddedResource Include="resources\solution-multiple-frameworks.sln" />
     <EmbeddedResource Include="resources\solution-with-multiple-platforms.sln" />
@@ -44,10 +39,6 @@
     <EmbeddedResource Include="resources\nonsdk-sample.csproj" />
     <EmbeddedResource Include="resources\nonsdk-sample-noplatform.csproj" />
     <EmbeddedResource Include="resources\nonsdk-xna-project.csproj" />
-    <EmbeddedResource Include="resources\legacy-hebrew-file-problem.csproj" />
-    <EmbeddedResource Include="resources\legacy-sample.csproj" />
-    <EmbeddedResource Include="resources\legacy-samples.sln" />
-    <EmbeddedResource Include="resources\legacy-sample.vbproj" />
     <EmbeddedResource Include="resources\nonsdk-multiple-platforms.csproj" />
   </ItemGroup>
   <ItemGroup>
@@ -78,6 +69,12 @@
   <ItemGroup>
     <EmbeddedResource Include="resources\sdk-net5.0-minimal-exe.fsproj" />
     <EmbeddedResource Include="resources\sdk-net5.0-minimal-exe.vbproj" />
+    <EmbeddedResource Include="resources\sdk-net8.0-minimal-web.csproj" />
+    <EmbeddedResource Include="resources\sdk-no-target-framework.csproj" />
+    <EmbeddedResource Include="resources\target-frameworks.props" />
+    <EmbeddedResource Include="resources\sdk-element-net8.0.csproj" />
+    <EmbeddedResource Include="resources\sdk-import-net8.0.csproj" />
+    <EmbeddedResource Include="resources\sdk-element-net462-web.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="resources\sdk-multiple-frameworks.csproj" />

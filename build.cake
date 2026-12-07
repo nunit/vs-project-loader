@@ -1,418 +1,149 @@
-#tool nuget:?package=GitVersion.CommandLine&version=5.0.0
-#tool nuget:?package=GitReleaseManager&version=0.11.0
-#tool nuget:?package=NUnit.ConsoleRunner&version=3.7.0
-#tool nuget:?package=NUnit.ConsoleRunner&version=3.8.0
-#tool nuget:?package=NUnit.ConsoleRunner&version=3.9.0
-#tool nuget:?package=NUnit.ConsoleRunner&version=3.10.0
-#tool nuget:?package=NUnit.ConsoleRunner&version=3.11.1
-#tool nuget:?package=NUnit.ConsoleRunner&version=3.12.0
+#tool nuget:?package=NUnit.ConsoleRunner&version=4.0.0-beta.5
+#tool dotnet:?package=NUnit.ConsoleRunner.NetCore&version=4.0.0-beta.5
 
-//////////////////////////////////////////////////////////////////////
-// PROJECT-SPECIFIC CONSTANTS
-//////////////////////////////////////////////////////////////////////
+// Load the recipe
+#load nuget:?package=NUnit.Cake.Recipe&version=2.0.0-beta.5
+// Comment out above line and uncomment below for local tests of recipe changes
+//#load ../NUnit.Cake.Recipe/recipe/*.cake
 
-const string SOLUTION_FILE = "vs-project-loader.sln";
-const string NUGET_ID = "NUnit.Extension.VSProjectLoader";
-const string CHOCO_ID = "nunit-extension-vs-project-loader";
-const string GITHUB_OWNER = "nunit";
-const string GITHUB_REPO = "vs-project-loader";
-const string DEFAULT_VERSION = "3.9.0";
-const string DEFAULT_CONFIGURATION = "Release";
-static readonly string[] DEFAULT_CONSOLE_VERSIONS = new[] {
-    "3.7.0", "3.8.0", "3.9.0", "3.10.0", "3.11.1", "3.12.0" };
+static readonly ExtensionSpecifier[] AGENTS = [
+    new("NUnit.Extension.Net462PluggableAgent", "nunit-extension-net462-pluggable-agent", "4.1.3"),
+    new("NUnit.Extension.Net80PluggableAgent", "nunit-extension-net80-pluggable-agent", "4.1.4") ];
 
-// Load scripts after defining constants
-#load "cake/parameters.cake"
+static readonly IPackageTestRunner[] StandardRunners = [
+    new NUnitConsoleRunner("NUnit.ConsoleRunner", "4.0.0-beta.5") { Dependencies = AGENTS },
+    new DotNetConsoleRunner("NUnit.ConsoleRunner.NetCore", "4.0.0-beta.5") { Dependencies = AGENTS } ];
 
-//////////////////////////////////////////////////////////////////////
-// ARGUMENTS
-//////////////////////////////////////////////////////////////////////
-
-var target = Argument("target", "Default");
-
-// Additional arguments defined in the cake scripts:
-//   --configuration
-//   --packageVersion
-
-//////////////////////////////////////////////////////////////////////
-// SETUP AND TEARDOWN
-//////////////////////////////////////////////////////////////////////
-
-Setup<BuildParameters>((context) =>
+// TEMPORARY: remove this class, and use NUnit4DotNetRunner directly, once a tagged
+// release of NUnit.Cake.Recipe fixes the problems below.
+//
+// Works around two problems with NUnit4DotNetRunner in NUnit.Cake.Recipe 2.0.0-beta.5:
+// - Install copies the contents of tools/.store into the install directory rather than
+//   as .store, so the nunit.exe shim can't find the console. It also copies every other
+//   tool in the store.
+// - For Chocolatey package tests, the recipe writes VERIFICATION.txt beside the runner's
+//   executable, which for a dotnet tool is the nunit.exe shim. The engine looks for it
+//   beside nunit.engine.dll, deep in the tool store, to decide whether to search for
+//   nunit-extension-* (Chocolatey) rather than NUnit.Extension.* (NuGet) packages. So
+//   Chocolatey extensions aren't found. Before each test we copy the file to where the
+//   engine looks, or remove it there, to match what the recipe wrote.
+public class DotNetConsoleRunner : NUnit4DotNetRunner, IPackageTestRunner
 {
-	var parameters = BuildParameters.Create(context);
+    public DotNetConsoleRunner(string packageId, string version) : base(packageId, version) { }
 
-	if (BuildSystem.IsRunningOnAppVeyor)
-		AppVeyor.UpdateBuildVersion(parameters.PackageVersion + "-" + AppVeyor.Environment.Build.Number);
-
-	Information("Building {0} version {1} of Visual Studio Project Loader.", parameters.Configuration, parameters.PackageVersion);
-
-	return parameters;
-});
-
-//////////////////////////////////////////////////////////////////////
-// DUMP SETTINGS
-//////////////////////////////////////////////////////////////////////
-
-Task("DumpSettings")
-	.Does<BuildParameters>((parameters) =>
-	{
-		parameters.DumpSettings();
-	});
-
-//////////////////////////////////////////////////////////////////////
-// CLEAN
-//////////////////////////////////////////////////////////////////////
-
-Task("Clean")
-    .Does<BuildParameters>((parameters) =>
-{
-    CleanDirectory(parameters.OutputDirectory);
-});
-
-
-//////////////////////////////////////////////////////////////////////
-// INITIALIZE FOR BUILD
-//////////////////////////////////////////////////////////////////////
-
-Task("NuGetRestore")
-    .Does(() =>
-{
-    NuGetRestore(SOLUTION_FILE, new NuGetRestoreSettings()
-	{
-		Source = new string[]
-        {
-            "https://www.nuget.org/api/v2",
-            "https://www.myget.org/F/nunit/api/v2"
-        }
-    });
-});
-
-//////////////////////////////////////////////////////////////////////
-// BUILD
-//////////////////////////////////////////////////////////////////////
-
-Task("Build")
-    .IsDependentOn("NuGetRestore")
-    .Does<BuildParameters>((parameters) =>
+    public override void Install(DirectoryPath installDirectory)
     {
-		if(IsRunningOnWindows())
-		{
-			MSBuild(SOLUTION_FILE, new MSBuildSettings()
-				.SetConfiguration(parameters.Configuration)
-				.SetMSBuildPlatform(MSBuildPlatform.Automatic)
-				.SetVerbosity(Verbosity.Minimal)
-				.SetNodeReuse(false)
-				.SetPlatformTarget(PlatformTarget.MSIL)
-			);
-		}
-		else
-		{
-			XBuild(SOLUTION_FILE, new XBuildSettings()
-				.WithTarget("Build")
-				.WithProperty("Configuration", parameters.Configuration)
-				.SetVerbosity(Verbosity.Minimal)
-			);
-		}
-    });
+        Context.Information($"Installing runner {PackageId} {Version} to directory {installDirectory}");
+        InstallDirectory = installDirectory.Combine($"{PackageId}.{Version}");
+        Context.CleanDirectory(InstallDirectory);
 
-//////////////////////////////////////////////////////////////////////
-// TEST
-//////////////////////////////////////////////////////////////////////
+        var storeDir = $"{BuildSettings.ToolsDirectory}.store/{PackageId.ToLowerInvariant()}";
+        if (!Context.DirectoryExists(storeDir))
+            throw new Exception($"{PackageId} isn't installed as a dotnet tool. Add a #tool dotnet:?package= directive for it.");
 
-Task("Test")
-	.IsDependentOn("Build")
-	.Does<BuildParameters>((parameters) =>
-	{
-		StartProcess(parameters.OutputDirectory + "vs-project-loader.tests.exe");
-	});
+        Context.CopyFileToDirectory(BuildSettings.ToolsDirectory + ExecutableRelativePath, InstallDirectory);
+        Context.CopyDirectory(storeDir, InstallDirectory.Combine($".store/{PackageId.ToLowerInvariant()}"));
+    }
 
-//////////////////////////////////////////////////////////////////////
-// PACKAGE
-//////////////////////////////////////////////////////////////////////
-
-Task("BuildNuGetPackage")
-	.Does<BuildParameters>((parameters) => 
-	{
-		CreateDirectory(parameters.PackageDirectory);
-		BuildNuGetPackage(parameters);
-	});
-
-Task("InstallNuGetPackage")
-	.Does<BuildParameters>((parameters) =>
-	{
-		// Ensure we aren't inadvertently using the chocolatey install
-		if (DirectoryExists(parameters.ChocolateyInstallDirectory))
- 			DeleteDirectory(parameters.ChocolateyInstallDirectory, new DeleteDirectorySettings() { Recursive = true });
-
-		CleanDirectory(parameters.NuGetInstallDirectory);
-		Unzip(parameters.NuGetPackage, parameters.NuGetInstallDirectory);
-
-		Information($"Unzipped {parameters.NuGetPackageName} to { parameters.NuGetInstallDirectory}");
-	});
-
-Task("VerifyNuGetPackage")
-	.IsDependentOn("InstallNuGetPackage")
-	.Does<BuildParameters>((parameters) =>
-	{
-		Check.That(parameters.NuGetInstallDirectory,
-            HasFiles("CHANGES.txt", "LICENSE.txt"),
-            HasDirectory("tools").WithFile("vs-project-loader.dll"));
-        Information("Verification was successful!");
-    });
-
-Task("TestNuGetPackage")
-	.IsDependentOn("InstallNuGetPackage")
-	.Does<BuildParameters>((parameters) =>
-	{
-		new NuGetPackageTester(parameters).RunPackageTests(GetPackageTests(parameters));
-	});
-
-Task("BuildChocolateyPackage")
-	.Does<BuildParameters>((parameters) =>
-	{
-		CreateDirectory(parameters.PackageDirectory);
-		BuildChocolateyPackage(parameters);
-	});
-
-Task("InstallChocolateyPackage")
-	.Does<BuildParameters>((parameters) =>
-	{
-		// Ensure we aren't inadvertently using the nuget install
-		if (DirectoryExists(parameters.NuGetInstallDirectory))
- 			DeleteDirectory(parameters.NuGetInstallDirectory, new DeleteDirectorySettings() { Recursive = true });
-
-		CleanDirectory(parameters.ChocolateyInstallDirectory);
-		Unzip(parameters.ChocolateyPackage, parameters.ChocolateyInstallDirectory);
-
-		Information($"Unzipped {parameters.ChocolateyPackageName} to { parameters.ChocolateyInstallDirectory}");
-	});
-
-Task("VerifyChocolateyPackage")
-	.IsDependentOn("InstallChocolateyPackage")
-	.Does<BuildParameters>((parameters) =>
-	{
-		Check.That(parameters.ChocolateyInstallDirectory,
-			HasDirectory("tools").WithFiles(
-				"CHANGES.txt", "LICENSE.txt", "VERIFICATION.txt", "vs-project-loader.dll"));
-		Information("Verification was successful!");
-	});
-
-Task("TestChocolateyPackage")
-	.IsDependentOn("InstallChocolateyPackage")
-	.Does<BuildParameters>((parameters) =>
-	{
-		new ChocolateyPackageTester(parameters).RunPackageTests(GetPackageTests(parameters));
-	});
-
-
-//////////////////////////////////////////////////////////////////////
-// GET PACKAGE TESTS
-//////////////////////////////////////////////////////////////////////
-
-// Helper method to return the package tests. We use a method rather
-// than a fixed array or list because the configuration must be supplied
-// from the build parameters.
-
-PackageTest[] GetPackageTests(BuildParameters parameters)
-{
-    return new PackageTest[]
+    public new int RunPackageTest(string arguments, bool redirectStandardOutput = false)
     {
-        new PackageTest()
+        var verification = InstallDirectory.CombineWithFilePath("VERIFICATION.txt");
+        foreach (var engineDir in Context.GetDirectories($"{InstallDirectory}/.store/**/tools/*/any"))
         {
-            Description = "Re-run unit tests using csproj file",
-            Arguments = $"src/tests/vs-project-loader.tests.csproj --config={parameters.Configuration}",
-            TestConsoleVersions = DEFAULT_CONSOLE_VERSIONS,
-            ExpectedResult = new ExpectedResult("Passed")
-            {
-                Assemblies = new[] { new ExpectedAssemblyResult("vs-project-loader.tests.exe", "net-2.0") }
-            }
+            var target = engineDir.CombineWithFilePath("VERIFICATION.txt");
+            if (Context.FileExists(verification))
+                Context.CopyFile(verification, target);
+            else if (Context.FileExists(target))
+                Context.DeleteFile(target);
         }
-    };
+
+        return base.RunPackageTest(arguments, redirectStandardOutput);
+    }
 }
 
-//////////////////////////////////////////////////////////////////////
-// PUBLISH
-//////////////////////////////////////////////////////////////////////
-
-static bool hadPublishingErrors = false;
-
-Task("PublishPackages")
-	.Description("Publish nuget and chocolatey packages according to the current settings")
-	.IsDependentOn("PublishToMyGet")
-	.IsDependentOn("PublishToNuGet")
-	.IsDependentOn("PublishToChocolatey")
-	.Does(() =>
-	{
-		if (hadPublishingErrors)
-			throw new Exception("One of the publishing steps failed.");
-	});
-
-// This task may either be run by the PublishPackages task,
-// which depends on it, or directly when recovering from errors.
-Task("PublishToMyGet")
-	.Description("Publish packages to MyGet")
-	.Does<BuildParameters>((parameters) =>
-	{
-		if (!parameters.ShouldPublishToMyGet)
-			Information("Nothing to publish to MyGet from this run.");
-		else
-			try
-			{
-				PushNuGetPackage(parameters.NuGetPackage, parameters.MyGetApiKey, parameters.MyGetPushUrl);
-				PushChocolateyPackage(parameters.ChocolateyPackage, parameters.MyGetApiKey, parameters.MyGetPushUrl);
-			}
-			catch (Exception)
-			{
-				hadPublishingErrors = true;
-			}
-	});
-
-// This task may either be run by the PublishPackages task,
-// which depends on it, or directly when recovering from errors.
-Task("PublishToNuGet")
-	.Description("Publish packages to NuGet")
-	.Does<BuildParameters>((parameters) =>
-	{
-		if (!parameters.ShouldPublishToNuGet)
-			Information("Nothing to publish to NuGet from this run.");
-		else
-			try
-			{
-				PushNuGetPackage(parameters.NuGetPackage, parameters.NuGetApiKey, parameters.NuGetPushUrl);
-			}
-			catch (Exception)
-			{
-				hadPublishingErrors = true;
-			}
-	});
-
-// This task may either be run by the PublishPackages task,
-// which depends on it, or directly when recovering from errors.
-Task("PublishToChocolatey")
-	.Description("Publish packages to Chocolatey")
-	.Does<BuildParameters>((parameters) =>
-	{
-		if (!parameters.ShouldPublishToChocolatey)
-			Information("Nothing to publish to Chocolatey from this run.");
-		else
-			try
-			{
-				PushChocolateyPackage(parameters.ChocolateyPackage, parameters.ChocolateyApiKey, parameters.ChocolateyPushUrl);
-			}
-			catch (Exception)
-			{
-				hadPublishingErrors = true;
-			}
-	});
+// Initialize BuildSettings
+BuildSettings.Initialize(
+    Context,
+    "Visual Studio Project Loader",
+    "vs-project-loader",
+    solutionFile: "vs-project-loader.sln",
+    standardHeader: [
+        "// ***********************************************************************",
+        "// Copyright (c) Charlie Poole and contributors.",
+        "// Licensed under the MIT License. See LICENSE.txt in root directory.",
+        "// ***********************************************************************" ],
+    unitTestRunner: new NUnitLiteRunner(),
+    unitTests: "**/*.Tests.exe");
 
 //////////////////////////////////////////////////////////////////////
-// CREATE A DRAFT RELEASE
+// PACKAGE TESTS
 //////////////////////////////////////////////////////////////////////
 
-Task("CreateDraftRelease")
-    .Does<BuildParameters>((parameters) =>
-    {
-        if (parameters.IsReleaseBranch)
-        {
-            // NOTE: Since this is a release branch, the pre-release label
-            // is "pre", which we don't want to use for the draft release.
-            // The branch name contains the full information to be used
-            // for both the name of the draft release and the milestone,
-            // i.e. release-2.0.0, release-2.0.0-beta2, etc.
-            string milestone = parameters.BranchName.Substring(8);
-            string releaseName = $"Visual Studio Project Loader Extension {milestone}";
+// test-lib targets net462 and net8.0, so each run loads both builds. The loader's
+// default configuration is the first it finds (Debug), so the tests ask for Release.
+static ExpectedResult TestLibResult() => new ExpectedResult("Passed") {
+    Total = 8, Passed = 8, Failed = 0, Warnings = 0, Inconclusive = 0, Skipped = 0,
+    Assemblies = [
+        new ExpectedAssemblyResult("test-lib.dll", ".NETFramework,Version=v4.6.2"),
+        new ExpectedAssemblyResult("test-lib.dll", ".NETCoreApp,Version=v8.0") ] };
 
-            Information($"Creating draft release...");
+var CsprojTest = new PackageTest(1, "CsprojTest")
+{
+    Description = "Run tests from a .csproj with two target frameworks",
+    Arguments = "../../src/test-lib/test-lib.csproj --config=Release",
+    ExpectedResult = TestLibResult()
+};
 
-            try
-            {
-                GitReleaseManagerCreate(parameters.GitHubAccessToken, GITHUB_OWNER, GITHUB_REPO, new GitReleaseManagerCreateSettings()
-                {
-                    Name = releaseName,
-                    Milestone = milestone
-                });
-            }
-            catch
-            {
-                Error($"Unable to create draft release for {releaseName}.");
-                Error($"Check that there is a {milestone} milestone with at least one closed issue.");
-                Error("");
-                throw;
-            }
-        }
-        else
-        {
-            Information("Skipping Release creation because this is not a release branch");
-        }
-    });
+var SolutionTest = new PackageTest(1, "SolutionTest")
+{
+    Description = "Run tests from a .sln containing that project",
+    Arguments = "../../src/test-lib/test-lib.sln --config=Release",
+    ExpectedResult = TestLibResult()
+};
+
+var ListExtensions = new PackageTest(1, "ListExtensions")
+{
+    Description = "List all extensions in case of failure",
+    Arguments = "--list-extensions"
+};
+
+var AllTests = new PackageTest[] { CsprojTest, SolutionTest, ListExtensions };
 
 //////////////////////////////////////////////////////////////////////
-// CREATE A PRODUCTION RELEASE
+// NUGET PACKAGE
 //////////////////////////////////////////////////////////////////////
 
-Task("CreateProductionRelease")
-    .Does<BuildParameters>((parameters) =>
-    {
-        if (parameters.IsProductionRelease)
-        {
-            string token = parameters.GitHubAccessToken;
-            string tagName = parameters.PackageVersion;
-            string assets = $"\"{parameters.NuGetPackage},{parameters.ChocolateyPackage}\"";
-
-            Information($"Publishing release {tagName} to GitHub");
-
-            GitReleaseManagerAddAssets(token, GITHUB_OWNER, GITHUB_REPO, tagName, assets);
-            GitReleaseManagerClose(token, GITHUB_OWNER, GITHUB_REPO, tagName);
-        }
-        else
-        {
-            Information("Skipping CreateProductionRelease because this is not a production release");
-        }
-    });
+BuildSettings.Packages.Add(
+    new NuGetPackage(
+        "NUnit.Extension.VSProjectLoader",
+        source: "nuget/vs-project-loader.nuspec",
+        checks: new PackageCheck[] {
+            HasFiles("LICENSE.txt", "nunit_256.png"),
+            HasDirectory("tools").WithFile("vs-project-loader.legacy.addins"),
+            HasDirectory("tools/net462").WithFiles("vs-project-loader.dll", "nunit.engine.api.dll"),
+            HasDirectory("tools/net8.0").WithFiles("vs-project-loader.dll", "nunit.engine.api.dll") },
+        tests: AllTests,
+        testRunners: StandardRunners
+    ));
 
 //////////////////////////////////////////////////////////////////////
-// TASK TARGETS
+// CHOCOLATEY PACKAGE
 //////////////////////////////////////////////////////////////////////
 
-Task("Package")
-	.IsDependentOn("Build")
-	.IsDependentOn("PackageNuGet")
-	.IsDependentOn("PackageChocolatey");
-
-Task("PackageNuGet")
-	.IsDependentOn("BuildNuGetPackage")
-	.IsDependentOn("VerifyNuGetPackage")
-	.IsDependentOn("TestNuGetPackage");
-
-Task("PackageChocolatey")
-	.IsDependentOn("BuildChocolateyPackage")
-	.IsDependentOn("VerifyChocolateyPackage")
-	.IsDependentOn("TestChocolateyPackage");
-
-Task("Full")
-	.IsDependentOn("Clean")
-	.IsDependentOn("Build")
-	.IsDependentOn("Test")
-	.IsDependentOn("Package");
-
-Task("Appveyor")
-	.IsDependentOn("Build")
-	.IsDependentOn("Test")
-	.IsDependentOn("Package")
-	.IsDependentOn("PublishPackages")
-	.IsDependentOn("CreateDraftRelease")
-    .IsDependentOn("CreateProductionRelease");
-
-Task("Travis")
-	.IsDependentOn("Build")
-	.IsDependentOn("Test");
-
-Task("Default")
-    .IsDependentOn("Build");
+BuildSettings.Packages.Add(
+    new ChocolateyPackage(
+        "nunit-extension-vs-project-loader",
+        source: "choco/vs-project-loader.nuspec",
+        checks: new PackageCheck[] {
+            HasDirectory("tools").WithFiles("LICENSE.txt", "VERIFICATION.txt", "vs-project-loader.legacy.addins"),
+            HasDirectory("tools/net462").WithFiles("vs-project-loader.dll", "nunit.engine.api.dll"),
+            HasDirectory("tools/net8.0").WithFiles("vs-project-loader.dll", "nunit.engine.api.dll") },
+        tests: AllTests,
+        testRunners: StandardRunners
+    ));
 
 //////////////////////////////////////////////////////////////////////
 // EXECUTION
 //////////////////////////////////////////////////////////////////////
 
-RunTarget(target);
+Build.Run();
