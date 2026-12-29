@@ -37,6 +37,14 @@ namespace NUnit.Engine.Services.ProjectLoaders.Tests
                 Has.Attribute<ExtensionAttribute>());
         }
 
+        [Test]
+        public static void ExtensionDoesNotRequireAHostVersion()
+        {
+            // HostVersion is compared with the runner, which has its own version numbers.
+            Assert.That(typeof(VisualStudioProjectLoader),
+                Has.Attribute<ExtensionAttribute>().With.Property("HostVersion").Null);
+        }
+
         [TestCase(".sln")]
         [TestCase(".csproj")]
         [TestCase(".vbproj")]

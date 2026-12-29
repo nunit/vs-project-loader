@@ -16,7 +16,7 @@ namespace NUnit.Engine.Services.ProjectLoaders
     /// <summary>
     /// Summary description for VSProjectLoader.
     /// </summary>
-    [Extension(HostVersion = "4.0")]
+    [Extension]
     [ExtensionProperty("FileExtension", ".sln")]
     [ExtensionProperty("FileExtension", ".csproj")]
     [ExtensionProperty("FileExtension", ".vbproj")]
